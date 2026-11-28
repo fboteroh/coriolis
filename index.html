@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Cinemático: Aceleración de Coriolis | CI2002 Dinámica - Universidad EAFIT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        eafit: {
+                            navy: '#003366',
+                            deep: '#0A2540',
+                            gold: '#FFB800',
+                            goldHover: '#E5A500',
+                            cyan: '#00A8E8',
+                            bg: '#F4F7FA',
+                            border: '#D9E2EC',
+                            text: '#102A43',
+                            muted: '#486581'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F4F7FA;
+            color: #102A43;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: manipulation;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #D9E2EC;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #003366;
+            border: 2px solid #FFB800;
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.12s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #0A2540;
+        }
+        .math-formula {
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: -0.02em;
+        }
+        .tab-active {
+            background-color: #FFB800;
+            color: #0A2540;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+        .tab-inactive {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #E2E8F0;
+        }
+        .tab-inactive:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO INSTITUCIONAL EAFIT -->
+    <header class="bg-gradient-to-r from-[#0A2540] via-[#003366] to-[#0A2540] text-white shadow-md border-b-4 border-[#FFB800]">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+                <!-- Emblema Geométrico Institucional -->
+                <div class="w-11 h-11 rounded-xl bg-[#FFB800] text-[#0A2540] flex items-center justify-center font-extrabold text-lg shadow-inner shrink-0 border-2 border-white/20">
+                    <span>CI</span>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white">
+                            Simulador Cinemático: Aceleración de Coriolis y Marcos Rotatorios
+                        </h1>
+                        <span class="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#00A8E8]/20 text-[#7CE0FF] border border-[#00A8E8]/40">
+                            v2.6 Lab
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 font-medium">
+                        CI2002 - Dinámica | Ingeniería Mecánica - <span class="text-[#FFB800] font-semibold">Universidad EAFIT</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- NAVEGACIÓN DE MODOS PEDAGÓGICOS -->
+            <nav class="flex flex-wrap gap-1.5 bg-[#061829]/70 p-1.5 rounded-xl border border-white/10" role="tablist">
+                <button id="tab-btn-1" onclick="switchMode(1)" class="tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer">
+                    1. Laboratorio Dual (Inercial vs. Rotatorio)
+                </button>
+                <button id="tab-btn-2" onclick="switchMode(2)" class="tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer">
+                    2. Origen del Factor 2ω × v_rel
+                </button>
+                <button id="tab-btn-3" onclick="switchMode(3)" class="tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer">
+                    3. Autoevaluación CI2002 (5 Retos)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4">
+
+        <!-- =====================================================================
+             MODO 1: LABORATORIO INTERACTIVO DE PARTÍCULA EN DISCO / BRAZO ROTATORIO
+             ===================================================================== -->
+        <section id="mode-1" class="space-y-4">
+
+            <!-- BARRA SUPERIOR DE ESCENARIOS Y REPRODUCCIÓN -->
+            <div class="bg-white rounded-xl border border-[#D9E2EC] p-3.5 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                    <label for="preset-select" class="text-xs font-bold uppercase tracking-wider text-[#003366] whitespace-nowrap">
+                        Escenario Didáctico:
+                    </label>
+                    <select id="preset-select" onchange="applyPreset(this.value)" class="w-full sm:w-auto flex-1 max-w-xl bg-[#F4F7FA] border border-[#CBD5E1] text-[#102A43] text-xs sm:text-sm font-semibold rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#00A8E8]">
+                        <option value="radial_const">1. Ranura Radial Recta (v_rel constante — Caso clásico Beer & Johnston)</option>
+                        <option value="oscillatory">2. Movimiento Oscilatorio Radial r(t) = R₀ + A·sen(Ωt) (Mecanismo ranurado)</option>
+                        <option value="inertial_free">3. Tiro Libre / Proyectil sin fricción sobre plataforma giratoria</option>
+                        <option value="center_pass">4. Paso por el Centro de Rotación (r = 0 ⇒ a_n = 0, pero a_cor ≠ 0)</option>
+                        <option value="custom">5. Personalizado (Control Total de Parámetros)</option>
+                    </select>
+                </div>
+
+                <!-- CONTROLES DE SIMULACIÓN -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-play-pause" onclick="togglePlay()" class="px-4 py-2 rounded-lg bg-[#003366] hover:bg-[#0A2540] text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <span id="play-icon">⏸</span> <span id="play-text">Pausar</span>
+                    </button>
+                    <button onclick="stepSimulation()" class="px-3 py-2 rounded-lg bg-[#F4F7FA] hover:bg-[#E2E8F0] text-[#102A43] border border-[#CBD5E1] font-semibold text-xs sm:text-sm transition cursor-pointer" title="Avanzar un paso diferencial Δt">
+                        ⏭ Paso Δt
+                    </button>
+                    <button onclick="resetSimulation()" class="px-3 py-2 rounded-lg bg-[#F4F7FA] hover:bg-[#E2E8F0] text-[#102A43] border border-[#CBD5E1] font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        ↺ Reiniciar
+                    </button>
+
+                    <div class="flex items-center bg-[#F4F7FA] border border-[#CBD5E1] rounded-lg p-0.5 ml-1">
+                        <span class="text-[11px] font-bold text-[#486581] px-2">Velocidad:</span>
+                        <button onclick="setTimeScale(0.25)" id="speed-0.25" class="speed-btn px-2 py-1 rounded text-xs font-mono font-semibold text-[#486581] hover:bg-white cursor-pointer">0.25x</button>
+                        <button onclick="setTimeScale(0.5)" id="speed-0.5" class="speed-btn px-2 py-1 rounded text-xs font-mono font-semibold text-[#486581] hover:bg-white cursor-pointer">0.5x</button>
+                        <button onclick="setTimeScale(1.0)" id="speed-1" class="speed-btn px-2 py-1 rounded text-xs font-mono font-bold bg-[#003366] text-white cursor-pointer">1.0x</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GRID PRINCIPAL: CANVAS DUAL + PANEL DE CONTROL -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+                <!-- COLUMNA IZQUIERDA (8 cols): LIENZOS DUALES + ECUACIÓN MAESTRA -->
+                <div class="xl:col-span-8 space-y-4">
+
+                    <!-- CANVAS DUAL LADO A LADO -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- VISTA 1: MARCO INERCIAL FIJO -->
+                        <div class="bg-white rounded-xl border border-[#D9E2EC] shadow-sm overflow-hidden flex flex-col">
+                            <div class="bg-[#0A2540] text-white px-3.5 py-2 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-[#FFB800]">Vista A · Marco Inercial Fijo</span>
+                                    <h2 class="text-sm font-bold">Observador Externo (O - X, Y)</h2>
+                                </div>
+                                <span class="text-[11px] font-mono bg-white/10 px-2 py-0.5 rounded text-slate-200">
+                                    t = <span id="hud-time-1">0.00</span> s
+                                </span>
+                            </div>
+                            <div class="relative w-full aspect-square max-h-[440px] bg-[#FAFCFF]">
+                                <canvas id="canvas-inertial"></canvas>
+                                <div class="absolute bottom-2 left-2 right-2 flex justify-between items-center pointer-events-none text-[11px] font-mono text-[#486581] bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded border border-[#D9E2EC]">
+                                    <span>Trayectoria absoluta (roja)</span>
+                                    <span>θ = <span id="hud-theta">0.0°</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VISTA 2: MARCO ROTATORIO NO INERCIAL -->
+                        <div class="bg-white rounded-xl border border-[#D9E2EC] shadow-sm overflow-hidden flex flex-col">
+                            <div class="bg-[#003366] text-white px-3.5 py-2 flex items-center justify-between">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-[#00A8E8]">Vista B · Marco Rotatorio</span>
+                                    <h2 class="text-sm font-bold">Observador sobre el Disco (O' - x, y)</h2>
+                                </div>
+                                <label class="flex items-center gap-1.5 text-[11px] font-semibold bg-white/10 px-2 py-1 rounded cursor-pointer select-none">
+                                    <input type="checkbox" id="chk-fictitious" onchange="renderAll()" class="accent-[#FFB800]">
+                                    <span>Fuerza Coriolis (-2mω×v_rel)</span>
+                                </label>
+                            </div>
+                            <div class="relative w-full aspect-square max-h-[440px] bg-[#FAFCFF]">
+                                <canvas id="canvas-rotating"></canvas>
+                                <div class="absolute bottom-2 left-2 right-2 flex justify-between items-center pointer-events-none text-[11px] font-mono text-[#486581] bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded border border-[#D9E2EC]">
+                                    <span>Trayectoria relativa (azul)</span>
+                                    <span>r = <span id="hud-r">0.00</span> m</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ECUACIÓN VECTORIAL MAESTRA Y TELEMETRÍA EN VIVO -->
+                    <div class="bg-white rounded-xl border border-[#D9E2EC] p-4 shadow-sm space-y-3">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-[#E2E8F0]">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#003366]">Ecuación General de Aceleración Relativa (Marco Rotatorio)</span>
+                                <div class="math-formula text-xs sm:text-sm md:text-base font-bold text-[#0A2540] mt-1 bg-[#F4F7FA] px-3 py-2 rounded-lg border border-[#D9E2EC] overflow-x-auto">
+                                    <span class="text-[#102A43]">a<sub>P</sub></span> =
+                                    <span class="text-slate-500">a<sub>O'</sub></span> +
+                                    <span class="text-purple-700">α × r<sub>P/O'</sub></span> +
+                                    <span class="text-amber-600">ω × (ω × r<sub>P/O'</sub>)</span> +
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FFB800]/25 text-[#995C00] border border-[#FFB800]">2ω × v<sub>P/O',rel</sub></span> +
+                                    <span class="text-sky-600">a<sub>P/O',rel</sub></span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="bg-[#0A2540] text-white px-3 py-2 rounded-lg text-right">
+                                    <div class="text-[10px] uppercase tracking-wider text-[#FFB800] font-bold">Peso de Coriolis en |a_total|</div>
+                                    <div class="font-mono text-lg font-extrabold" id="coriolis-ratio">0.0%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TABLA DE TELEMETRÍA VECTORIAL -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-[#F4F7FA] text-[#486581] border-b border-[#D9E2EC] uppercase text-[10px] tracking-wider">
+                                        <th class="py-2 px-2.5 font-bold">Término Cinemático</th>
+                                        <th class="py-2 px-2.5 font-bold">Fórmula</th>
+                                        <th class="py-2 px-2.5 font-bold text-right">Magnitud</th>
+                                        <th class="py-2 px-2.5 font-bold text-right">Ejes Rotatorios (î', ĵ')</th>
+                                        <th class="py-2 px-2.5 font-bold text-right">Ejes Inerciales (Î, Ĵ)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-[#E2E8F0] font-mono text-[11px] sm:text-xs" id="telemetry-body">
+                                    <!-- Se actualiza dinámicamente vía JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- NOTA PEDAGÓGICA DINÁMICA -->
+                        <div id="pedagogical-note" class="bg-[#EFF6FF] border-l-4 border-[#00A8E8] p-3 rounded-r-lg text-xs text-[#1E3A8A] leading-relaxed">
+                            <strong>Análisis físico instantáneo:</strong> Cargando estado cinemático...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMNA DERECHA (4 cols): PARÁMETROS CINEMÁTICOS + CAPAS DE VECTORES -->
+                <div class="xl:col-span-4 space-y-4">
+
+                    <!-- PARÁMETROS DEL SISTEMA -->
+                    <div class="bg-white rounded-xl border border-[#D9E2EC] p-4 shadow-sm space-y-3.5">
+                        <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                            <h3 class="text-sm font-bold text-[#003366] uppercase tracking-wider">Parámetros Cinemáticos</h3>
+                            <span class="text-[11px] font-mono text-[#486581]">Radio disco R = 2.0 m</span>
+                        </div>
+
+                        <!-- Velocidad Angular ω -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <label class="font-semibold text-[#102A43]">Velocidad angular marco (ω)</label>
+                                <span class="font-mono font-bold text-[#003366]" id="val-omega">2.00 rad/s (↺)</span>
+                            </div>
+                            <input type="range" id="slider-omega" min="-5" max="5" step="0.1" value="2.0" oninput="onParamChange()" class="w-full">
+                            <div class="flex justify-between text-[10px] text-[#627D98] font-mono">
+                                <span>-5.0 (Horario ↻)</span>
+                                <span>0</span>
+                                <span>+5.0 (Antihorario ↺)</span>
+                            </div>
+                        </div>
+
+                        <!-- Aceleración Angular α -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <label class="font-semibold text-[#102A43]">Aceleración angular marco (α)</label>
+                                <span class="font-mono font-bold text-purple-700" id="val-alpha">0.00 rad/s²</span>
+                            </div>
+                            <input type="range" id="slider-alpha" min="-3" max="3" step="0.1" value="0.0" oninput="onParamChange()" class="w-full">
+                        </div>
+
+                        <!-- Velocidad Relativa Radial v_rel -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <label class="font-semibold text-[#102A43]">Vel. relativa radial inicial (v<sub>rel,0</sub>)</label>
+                                <span class="font-mono font-bold text-sky-600" id="val-vrel">0.60 m/s</span>
+                            </div>
+                            <input type="range" id="slider-vrel" min="-1.5" max="1.5" step="0.05" value="0.60" oninput="onParamChange()" class="w-full">
+                        </div>
+
+                        <!-- Aceleración Relativa Radial a_rel -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <label class="font-semibold text-[#102A43]">Acel. relativa radial (a<sub>rel</sub>)</label>
+                                <span class="font-mono font-bold text-sky-700" id="val-arel">0.00 m/s²</span>
+                            </div>
+                            <input type="range" id="slider-arel" min="-1.5" max="1.5" step="0.05" value="0.00" oninput="onParamChange()" class="w-full">
+                        </div>
+
+                        <!-- Radio Inicial r0 y Ángulo Inicial θ0 -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <label class="font-semibold text-[#102A43]">Radio r<sub>0</sub></label>
+                                    <span class="font-mono font-bold text-[#003366]" id="val-r0">0.20 m</span>
+                                </div>
+                                <input type="range" id="slider-r0" min="0" max="1.6" step="0.05" value="0.20" oninput="onParamChange()" class="w-full">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <label class="font-semibold text-[#102A43]">Ángulo θ<sub>0</sub></label>
+                                    <span class="font-mono font-bold text-[#003366]" id="val-theta0">0°</span>
+                                </div>
+                                <input type="range" id="slider-theta0" min="0" max="360" step="5" value="0" oninput="onParamChange()" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CAPAS DE VECTORES Y VISUALIZACIÓN -->
+                    <div class="bg-white rounded-xl border border-[#D9E2EC] p-4 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                            <h3 class="text-sm font-bold text-[#003366] uppercase tracking-wider">Capas Vectoriales</h3>
+                            <div class="flex gap-1.5">
+                                <button onclick="setVectorPreset('coriolis_focus')" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FFB800]/20 text-[#995C00] hover:bg-[#FFB800]/35 cursor-pointer">Solo Coriolis</button>
+                                <button onclick="setVectorPreset('all')" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E2E8F0] text-[#102A43] hover:bg-[#CBD5E1] cursor-pointer">Todos</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2 text-xs">
+                            <!-- Aceleración de Coriolis -->
+                            <label class="flex items-center justify-between p-2 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] cursor-pointer">
+                                <span class="flex items-center gap-2 font-bold text-[#92400E]">
+                                    <input type="checkbox" id="vec-acor" checked onchange="renderAll()" class="accent-[#D97706] w-4 h-4">
+                                    <span>Acel. de Coriolis (2ω × v<sub>rel</sub>)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#D97706]"></span>
+                            </label>
+
+                            <!-- Aceleración Centrípeta / Normal -->
+                            <label class="flex items-center justify-between p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
+                                <span class="flex items-center gap-2 font-semibold text-[#102A43]">
+                                    <input type="checkbox" id="vec-an" checked onchange="renderAll()" class="accent-[#EA580C] w-4 h-4">
+                                    <span>Acel. Centrípeta (ω × (ω × r))</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#EA580C]"></span>
+                            </label>
+
+                            <!-- Aceleración Tangencial -->
+                            <label class="flex items-center justify-between p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
+                                <span class="flex items-center gap-2 font-semibold text-[#102A43]">
+                                    <input type="checkbox" id="vec-at" checked onchange="renderAll()" class="accent-[#7E22CE] w-4 h-4">
+                                    <span>Acel. Tangencial (α × r)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#7E22CE]"></span>
+                            </label>
+
+                            <!-- Aceleración Relativa -->
+                            <label class="flex items-center justify-between p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
+                                <span class="flex items-center gap-2 font-semibold text-[#102A43]">
+                                    <input type="checkbox" id="vec-arel" checked onchange="renderAll()" class="accent-[#0284C7] w-4 h-4">
+                                    <span>Acel. Relativa (a<sub>rel</sub>)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#0284C7]"></span>
+                            </label>
+
+                            <!-- Aceleración Absoluta Total -->
+                            <label class="flex items-center justify-between p-2 rounded-lg bg-[#FEF2F2] border border-[#FECACA] cursor-pointer">
+                                <span class="flex items-center gap-2 font-bold text-[#991B1B]">
+                                    <input type="checkbox" id="vec-aabs" checked onchange="renderAll()" class="accent-[#DC2626] w-4 h-4">
+                                    <span>Acel. Absoluta Total (a<sub>P</sub>)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#DC2626]"></span>
+                            </label>
+
+                            <hr class="border-[#E2E8F0] my-0.5">
+
+                            <!-- Velocidades -->
+                            <label class="flex items-center justify-between p-1.5 px-2 rounded-lg hover:bg-[#F8FAFC] cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-[#334E68]">
+                                    <input type="checkbox" id="vec-vabs" checked onchange="renderAll()" class="accent-[#059669] w-4 h-4">
+                                    <span>Velocidad Absoluta (v<sub>P</sub>)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#059669]"></span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-1.5 px-2 rounded-lg hover:bg-[#F8FAFC] cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-[#334E68]">
+                                    <input type="checkbox" id="vec-varr" onchange="renderAll()" class="accent-[#4F46E5] w-4 h-4">
+                                    <span>Vel. Arrastre (ω × r) y Relativa (v<sub>rel</sub>)</span>
+                                </span>
+                                <span class="w-4 h-1.5 rounded bg-[#4F46E5]"></span>
+                            </label>
+
+                            <label class="flex items-center justify-between p-1.5 px-2 rounded-lg hover:bg-[#F8FAFC] cursor-pointer">
+                                <span class="flex items-center gap-2 font-medium text-[#334E68]">
+                                    <input type="checkbox" id="vec-polygon" checked onchange="renderAll()" class="accent-[#003366] w-4 h-4">
+                                    <span>Polígono de suma vectorial de aceleración</span>
+                                </span>
+                                <span class="text-[10px] font-mono text-[#627D98]">---</span>
+                            </label>
+                        </div>
+
+                        <!-- ESCALA VISUAL DE VECTORES -->
+                        <div class="pt-2 border-t border-[#E2E8F0]">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-semibold text-[#486581]">Escala gráfica de flechas</span>
+                                <span class="font-mono font-bold text-[#003366]" id="val-vecscale">1.0x</span>
+                            </div>
+                            <input type="range" id="slider-vecscale" min="0.4" max="2.2" step="0.1" value="1.0" oninput="renderAll()" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MODO 2: INTUICIÓN FÍSICA Y REGLA DE LA MANO DERECHA (ORIGEN DEL FACTOR 2)
+             ===================================================================== -->
+        <section id="mode-2" class="hidden space-y-4">
+            <div class="bg-white rounded-xl border border-[#D9E2EC] p-5 shadow-sm">
+                <div class="max-w-4xl">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#00A8E8]">Demostración Geométrica y Vectorial</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#003366] mt-0.5">
+                        ¿De dónde surge exactamente el factor "2" en a<sub>cor</sub> = 2ω × v<sub>rel</sub>?
+                    </h2>
+                    <p class="text-sm text-[#486581] mt-1.5 leading-relaxed">
+                        Muchos estudiantes memorizan la fórmula <span class="font-mono font-bold text-[#0A2540]">2ω × v<sub>rel</sub></span> sin visualizar por qué aparece un <strong>2</strong>. En un intervalo diferencial <span class="font-mono font-semibold">Δt</span>, existen <strong>dos fenómenos físicos independientes</strong> que generan exactamente la misma variación de velocidad transversal <span class="font-mono font-semibold">Δv<sub>θ</sub> = (ω · v<sub>rel</sub>) Δt</span> cada uno:
+                    </p>
+                </div>
+
+                <!-- CONTROLES INTERACTIVOS DE LA DEMOSTRACIÓN -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+                    <div class="lg:col-span-7 bg-[#FAFCFF] rounded-xl border border-[#D9E2EC] p-3 flex flex-col">
+                        <div class="flex items-center justify-between mb-2 px-1">
+                            <span class="text-xs font-bold text-[#003366] uppercase">Diagrama Diferencial (t → t + Δt)</span>
+                            <span class="text-xs font-mono bg-[#003366] text-white px-2.5 py-0.5 rounded">
+                                Δθ = ω·Δt = <span id="m2-dtheta">20°</span>
+                            </span>
+                        </div>
+                        <div class="w-full aspect-[16/11] min-h-[320px]">
+                            <canvas id="canvas-derivation"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <!-- Slider Δt -->
+                            <div class="bg-[#F4F7FA] p-3.5 rounded-xl border border-[#D9E2EC] space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <label class="font-bold text-[#003366]">Intervalo diferencial de tiempo (Δt)</label>
+                                    <span class="font-mono font-bold text-[#0A2540]" id="m2-dt-label">0.35 s</span>
+                                </div>
+                                <input type="range" id="m2-dt" min="0.05" max="0.60" step="0.01" value="0.35" oninput="renderDerivation()" class="w-full">
+                                <p class="text-[11px] text-[#486581]">
+                                    Desliza <span class="font-mono">Δt</span> para observar cómo en el límite <span class="font-mono">Δt → 0</span> ambos aportes apuntan en la misma dirección transversal.
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta Aporte 1 -->
+                            <div class="p-3.5 rounded-xl border-l-4 border-[#0284C7] bg-[#F0F9FF] space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xs sm:text-sm font-bold text-[#0369A1]">Aporte 1: Rotación del vector v<sub>rel</sub></h3>
+                                    <span class="font-mono text-xs font-bold bg-white px-2 py-0.5 rounded text-[#0369A1] border border-sky-200">+1 · (ω × v<sub>rel</sub>)</span>
+                                </div>
+                                <p class="text-xs text-[#1E3A8A] leading-relaxed">
+                                    Al girar la ranura un ángulo <span class="font-mono">Δθ = ω·Δt</span>, el vector velocidad relativa <span class="font-mono">v<sub>rel</sub></span> cambia de dirección. La componente transversal de ese giro es <span class="font-mono font-semibold">Δv<sub>1</sub> = v<sub>rel</sub> · sen(ωΔt) ≈ (ω · v<sub>rel</sub>)Δt</span>.
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta Aporte 2 -->
+                            <div class="p-3.5 rounded-xl border-l-4 border-[#D97706] bg-[#FFFBEB] space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xs sm:text-sm font-bold text-[#92400E]">Aporte 2: Aumento de velocidad de arrastre</h3>
+                                    <span class="font-mono text-xs font-bold bg-white px-2 py-0.5 rounded text-[#92400E] border border-amber-200">+1 · (ω × v<sub>rel</sub>)</span>
+                                </div>
+                                <p class="text-xs text-[#78350F] leading-relaxed">
+                                    Al desplazarse radialmente una distancia <span class="font-mono">Δr = v<sub>rel</sub>·Δt</span>, la partícula llega a un radio mayor donde el disco se mueve más rápido: <span class="font-mono font-semibold">Δv<sub>2</sub> = ω(r + Δr) - ωr = ω(v<sub>rel</sub>·Δt)</span>.
+                                </p>
+                            </div>
+
+                            <!-- Suma Total -->
+                            <div class="p-3.5 rounded-xl bg-[#0A2540] text-white space-y-1">
+                                <div class="text-xs uppercase tracking-wider text-[#FFB800] font-bold">Suma de ambos efectos (Límite Δt → 0)</div>
+                                <div class="font-mono text-xs sm:text-sm">
+                                    a<sub>cor</sub> = lim<sub>Δt→0</sub> (Δv<sub>1</sub> + Δv<sub>2</sub>)/Δt = ω·v<sub>rel</sub> + ω·v<sub>rel</sub> = <span class="text-[#FFB800] font-extrabold">2ω × v<sub>rel</sub></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXPLORADOR INTERACTIVO DE REGLA DE LA MANO DERECHA -->
+            <div class="bg-white rounded-xl border border-[#D9E2EC] p-5 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-[#003366]">
+                            Entrenador Interactivo: Regla de la Mano Derecha (2ω × v<sub>rel</sub>)
+                        </h3>
+                        <p class="text-xs text-[#486581]">
+                            Selecciona el sentido de rotación <span class="font-mono font-bold">ω</span> y la dirección de <span class="font-mono font-bold">v<sub>rel</sub></span> para verificar la dirección resultante de la aceleración de Coriolis.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 mt-4 items-center">
+                    <div class="md:col-span-5 space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-[#003366] mb-1.5">1. Sentido de Giro del Marco (ω):</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="rhr-omega-ccw" onclick="setRHR('omega', 1)" class="py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#003366] bg-[#003366] text-white cursor-pointer">
+                                    ↺ Antihorario (+k̂)
+                                </button>
+                                <button id="rhr-omega-cw" onclick="setRHR('omega', -1)" class="py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer">
+                                    ↻ Horario (-k̂)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-[#003366] mb-1.5">2. Dirección de Velocidad Relativa (v<sub>rel</sub>):</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="rhr-v-out" onclick="setRHR('vdir', 'out')" class="py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#00A8E8] bg-[#E0F2FE] text-[#0369A1] cursor-pointer">
+                                    → Radial hacia afuera (+î')
+                                </button>
+                                <button id="rhr-v-in" onclick="setRHR('vdir', 'in')" class="py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer">
+                                    ← Radial hacia adentro (-î')
+                                </button>
+                                <button id="rhr-v-ccw" onclick="setRHR('vdir', 'ccw')" class="py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer">
+                                    ↑ Tangencial +ĵ'
+                                </button>
+                                <button id="rhr-v-cw" onclick="setRHR('vdir', 'cw')" class="py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer">
+                                    ↓ Tangencial -ĵ'
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="rhr-explanation" class="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#78350F] space-y-1">
+                            <!-- Dinámico -->
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 bg-[#FAFCFF] rounded-xl border border-[#D9E2EC] p-2 h-[300px]">
+                        <canvas id="canvas-rhr"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MODO 3: AUTOEVALUACIÓN Y RETOS DE DINÁMICA (CI2002)
+             ===================================================================== -->
+        <section id="mode-3" class="hidden space-y-4">
+            <div class="bg-white rounded-xl border border-[#D9E2EC] p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-[#00A8E8]">Preparación para Parcial · CI2002 Dinámica</span>
+                        <h2 class="text-xl font-extrabold text-[#003366]">Banco de Retos Conceptuales y Cuantitativos</h2>
+                        <p class="text-xs sm:text-sm text-[#486581] mt-0.5">
+                            Resuelve cada problema y utiliza el botón <strong>"Comprobar en el Simulador"</strong> para visualizar el caso exacto en el laboratorio dual.
+                        </p>
+                    </div>
+                    <div class="bg-[#0A2540] text-white px-4 py-2.5 rounded-xl text-center shrink-0">
+                        <div class="text-[10px] uppercase tracking-wider text-[#FFB800] font-bold">Puntaje Acumulado</div>
+                        <div class="font-mono text-xl font-extrabold"><span id="quiz-score">0</span> / 5</div>
+                    </div>
+                </div>
+
+                <div id="quiz-container" class="space-y-4 mt-4">
+                    <!-- Preguntas renderizadas por JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA ACADÉMICO -->
+    <footer class="bg-white border-t border-[#D9E2EC] py-3 px-6 mt-6 text-xs text-[#627D98]">
+        <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                <strong>Universidad EAFIT</strong> · Departamento de Ingeniería Mecánica · Asignatura <strong>CI2002 - Dinámica</strong>
+            </div>
+            <div class="font-mono text-[11px]">
+                Referencia: Beer, Johnston & Cornwell / Meriam & Kraige — Cinemática Plana de Cuerpos Rígidos (Ejes Rotatorios)
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         LÓGICA MATEMÁTICA, FÍSICA Y RENDERIZADO EN CANVAS
+         ========================================================================= -->
+    <script>
+        // =========================================================================
+        // 1. ESTADO GLOBAL DEL SIMULADOR
+        // =========================================================================
+        const DISK_RADIUS = 2.0; // metros
+        const state = {
+            mode: 1,
+            playing: true,
+            timeScale: 1.0,
+            t: 0,
+            preset: 'radial_const',
+
+            // Parámetros controlables
+            omega0: 2.0,     // rad/s
+            alpha: 0.0,      // rad/s^2
+            vrel0: 0.60,     // m/s
+            arel: 0.0,       // m/s^2
+            r0: 0.20,        // m
+            theta0: 0.0,     // rad
+
+            // Variables de estado instantáneas
+            theta: 0.0,      // rad (ángulo del marco rotatorio respecto a X fijo)
+            omega: 2.0,      // rad/s
+            r: 0.20,         // m (coordenada x' en marco rotatorio)
+            yRel: 0.0,       // m (coordenada y' en marco rotatorio, 0 para ranura radial)
+            vxRel: 0.60,     // m/s
+            vyRel: 0.0,      // m/s
+            axRel: 0.0,      // m/s^2
+            ayRel: 0.0,      // m/s^2
+
+            // Para el modo tiro libre inercial
+            inertialV0: { x: 0.8, y: 0.4 },
+            inertialP0: { x: 0.2, y: 0.0 },
+
+            // Historial de trayectorias
+            trailInertial: [],
+            trailRotating: [],
+
+            // Estado Modo 2 (Regla mano derecha)
+            rhrOmegaSign: 1,
+            rhrVDir: 'out'
+        };
+
+        // =========================================================================
+        // 2. GESTIÓN DE PESTAÑAS Y ESCENARIOS DIDÁCTICOS
+        // =========================================================================
+        function switchMode(modeNum) {
+            state.mode = modeNum;
+            for (let i = 1; i <= 3; i++) {
+                const sec = document.getElementById(`mode-${i}`);
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if (i === modeNum) {
+                    sec.classList.remove('hidden');
+                    btn.className = 'tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer';
+                } else {
+                    sec.classList.add('hidden');
+                    btn.className = 'tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all cursor-pointer';
+                }
+            }
+            if (modeNum === 1) renderAll();
+            if (modeNum === 2) {
+                renderDerivation();
+                renderRHR();
+            }
+        }
+
+        function applyPreset(presetKey, customOverrides = null) {
+            state.preset = presetKey;
+            document.getElementById('preset-select').value = presetKey;
+
+            const slOmega = document.getElementById('slider-omega');
+            const slAlpha = document.getElementById('slider-alpha');
+            const slVrel = document.getElementById('slider-vrel');
+            const slArel = document.getElementById('slider-arel');
+            const slR0 = document.getElementById('slider-r0');
+            const slTheta0 = document.getElementById('slider-theta0');
+
+            if (presetKey === 'radial_const') {
+                slOmega.value = 2.0;
+                slAlpha.value = 0.0;
+                slVrel.value = 0.55;
+                slArel.value = 0.0;
+                slR0.value = 0.15;
+                slTheta0.value = 0;
+            } else if (presetKey === 'oscillatory') {
+                slOmega.value = 1.8;
+                slAlpha.value = 0.0;
+                slVrel.value = 0.80; // Amplitud de velocidad oscilatoria
+                slArel.value = 0.0;
+                slR0.value = 0.90;
+                slTheta0.value = 0;
+            } else if (presetKey === 'inertial_free') {
+                slOmega.value = 2.2;
+                slAlpha.value = 0.0;
+                slVrel.value = 0.65;
+                slArel.value = 0.0;
+                slR0.value = 0.25;
+                slTheta0.value = 0;
+            } else if (presetKey === 'center_pass') {
+                slOmega.value = 2.5;
+                slAlpha.value = 0.0;
+                slVrel.value = 0.80;
+                slArel.value = 0.0;
+                slR0.value = 0.0;
+                slTheta0.value = 0;
+            }
+
+            if (customOverrides) {
+                if (customOverrides.omega !== undefined) slOmega.value = customOverrides.omega;
+                if (customOverrides.alpha !== undefined) slAlpha.value = customOverrides.alpha;
+                if (customOverrides.vrel !== undefined) slVrel.value = customOverrides.vrel;
+                if (customOverrides.arel !== undefined) slArel.value = customOverrides.arel;
+                if (customOverrides.r0 !== undefined) slR0.value = customOverrides.r0;
+                if (customOverrides.theta0 !== undefined) slTheta0.value = customOverrides.theta0;
+            }
+
+            syncParamsFromSliders();
+            resetSimulation();
+        }
+
+        function onParamChange() {
+            // Si el usuario mueve manualmente los sliders en un preset fijo, pasamos a custom excepto si es oscillatory
+            if (state.preset !== 'oscillatory' && state.preset !== 'inertial_free') {
+                state.preset = 'custom';
+                document.getElementById('preset-select').value = 'custom';
+            }
+            syncParamsFromSliders();
+            resetSimulation();
+        }
+
+        function syncParamsFromSliders() {
+            state.omega0 = parseFloat(document.getElementById('slider-omega').value);
+            state.alpha = parseFloat(document.getElementById('slider-alpha').value);
+            state.vrel0 = parseFloat(document.getElementById('slider-vrel').value);
+            state.arel = parseFloat(document.getElementById('slider-arel').value);
+            state.r0 = parseFloat(document.getElementById('slider-r0').value);
+            const deg = parseFloat(document.getElementById('slider-theta0').value);
+            state.theta0 = deg * Math.PI / 180;
+
+            const dirStr = state.omega0 > 0.01 ? '(↺)' : (state.omega0 < -0.01 ? '(↻)' : '');
+            document.getElementById('val-omega').textContent = `${state.omega0.toFixed(2)} rad/s ${dirStr}`;
+            document.getElementById('val-alpha').textContent = `${state.alpha.toFixed(2)} rad/s²`;
+            document.getElementById('val-vrel').textContent = `${state.vrel0.toFixed(2)} m/s`;
+            document.getElementById('val-arel').textContent = `${state.arel.toFixed(2)} m/s²`;
+            document.getElementById('val-r0').textContent = `${state.r0.toFixed(2)} m`;
+            document.getElementById('val-theta0').textContent = `${deg.toFixed(0)}°`;
+        }
+
+        function setVectorPreset(mode) {
+            const ids = ['vec-acor', 'vec-an', 'vec-at', 'vec-arel', 'vec-aabs', 'vec-vabs', 'vec-varr', 'vec-polygon'];
+            if (mode === 'coriolis_focus') {
+                ids.forEach(id => {
+                    document.getElementById(id).checked = (id === 'vec-acor' || id === 'vec-vabs');
+                });
+            } else {
+                ids.forEach(id => {
+                    document.getElementById(id).checked = true;
+                });
+            }
+            renderAll();
+        }
+
+        function togglePlay() {
+            state.playing = !state.playing;
+            document.getElementById('play-icon').textContent = state.playing ? '⏸' : '▶';
+            document.getElementById('play-text').textContent = state.playing ? 'Pausar' : 'Reanudar';
+        }
+
+        function setTimeScale(scale) {
+            state.timeScale = scale;
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.className = 'speed-btn px-2 py-1 rounded text-xs font-mono font-semibold text-[#486581] hover:bg-white cursor-pointer';
+            });
+            const activeBtn = document.getElementById(`speed-${scale}`);
+            if (activeBtn) {
+                activeBtn.className = 'speed-btn px-2 py-1 rounded text-xs font-mono font-bold bg-[#003366] text-white cursor-pointer';
+            }
+        }
+
+        function resetSimulation() {
+            state.t = 0;
+            state.trailInertial = [];
+            state.trailRotating = [];
+
+            // Configurar condiciones iniciales para tiro libre inercial si aplica
+            if (state.preset === 'inertial_free') {
+                const c0 = Math.cos(state.theta0);
+                const s0 = Math.sin(state.theta0);
+                // Posición inicial en inercial
+                state.inertialP0 = { x: state.r0 * c0, y: state.r0 * s0 };
+                // Velocidad absoluta inicial = v_arrastre(0) + v_rel(0)
+                // v_arrastre = (-omega0 * y, omega0 * x)
+                const vArrX = -state.omega0 * state.inertialP0.y;
+                const vArrY = state.omega0 * state.inertialP0.x;
+                const vRelX = state.vrel0 * c0;
+                const vRelY = state.vrel0 * s0;
+                state.inertialV0 = { x: vArrX + vRelX, y: vArrY + vRelY };
+            }
+
+            computeKinematicsAtTime(0);
+            recordTrailPoint();
+            renderAll();
+        }
+
+        function stepSimulation() {
+            if (state.playing) togglePlay();
+            advancePhysics(0.04);
+            renderAll();
+        }
+
+        // =========================================================================
+        // 3. MOTOR CINEMÁTICO RIGUROSO (EJES INERCIALES Y ROTATORIOS)
+        // =========================================================================
+        function computeKinematicsAtTime(t) {
+            state.theta = state.theta0 + state.omega0 * t + 0.5 * state.alpha * t * t;
+            state.omega = state.omega0 + state.alpha * t;
+
+            const cosT = Math.cos(state.theta);
+            const sinT = Math.sin(state.theta);
+
+            if (state.preset === 'oscillatory') {
+                // Movimiento armónico en la ranura radial: r(t) = r0 + A * sin(Omega_osc * t)
+                const OmegaOsc = 2.2;
+                const amp = Math.abs(state.vrel0) > 0.05 ? Math.abs(state.vrel0) / OmegaOsc : 0.45;
+                state.r = state.r0 + amp * Math.sin(OmegaOsc * t);
+                state.yRel = 0;
+                state.vxRel = amp * OmegaOsc * Math.cos(OmegaOsc * t);
+                state.vyRel = 0;
+                state.axRel = -amp * OmegaOsc * OmegaOsc * Math.sin(OmegaOsc * t);
+                state.ayRel = 0;
+            } else if (state.preset === 'inertial_free') {
+                // Partícula sin fuerzas externas en el marco inercial: trayectoria recta con velocidad constante V0
+                const X = state.inertialP0.x + state.inertialV0.x * t;
+                const Y = state.inertialP0.y + state.inertialV0.y * t;
+
+                // Transformar posición inercial (X, Y) al marco rotatorio (x', y')
+                state.r = X * cosT + Y * sinT;
+                state.yRel = -X * sinT + Y * cosT;
+
+                // Velocidad absoluta constante V_abs = V0
+                // Velocidad de arrastre v_arr = omega × r = (-omega * Y, omega * X) en inercial
+                const vArrX = -state.omega * Y;
+                const vArrY = state.omega * X;
+
+                // v_rel en inercial = V_abs - v_arr
+                const vRelInertX = state.inertialV0.x - vArrX;
+                const vRelInertY = state.inertialV0.y - vArrY;
+
+                // Proyectar v_rel a ejes rotatorios (i', j')
+                state.vxRel = vRelInertX * cosT + vRelInertY * sinT;
+                state.vyRel = -vRelInertX * sinT + vRelInertY * cosT;
+
+                // Dado que a_abs = 0, entonces a_rel = -(a_n + a_t + a_cor) en marco rotatorio
+                const an_x = -state.omega * state.omega * state.r;
+                const an_y = -state.omega * state.omega * state.yRel;
+                const at_x = -state.alpha * state.yRel;
+                const at_y = state.alpha * state.r;
+                const acor_x = -2 * state.omega * state.vyRel;
+                const acor_y = 2 * state.omega * state.vxRel;
+
+                state.axRel = -(an_x + at_x + acor_x);
+                state.ayRel = -(an_y + at_y + acor_y);
+            } else {
+                // Movimiento rectilíneo uniformemente acelerado dentro de la ranura radial (y' = 0)
+                state.r = state.r0 + state.vrel0 * t + 0.5 * state.arel * t * t;
+                state.yRel = 0;
+                state.vxRel = state.vrel0 + state.arel * t;
+                state.vyRel = 0;
+                state.axRel = state.arel;
+                state.ayRel = 0;
+            }
+        }
+
+        function getVectors() {
+            const cosT = Math.cos(state.theta);
+            const sinT = Math.sin(state.theta);
+
+            // Helper: convierte vector en base rotatoria (ux, uy) a base inercial (UX, UY)
+            const toInertial = (ux, uy) => ({
+                x: ux * cosT - uy * sinT,
+                y: ux * sinT + uy * cosT
+            });
+
+            // Posición relativa en rotatorio: r_rel = (r, yRel)
+            const rRot = { x: state.r, y: state.yRel };
+            const rInert = toInertial(rRot.x, rRot.y);
+
+            // 1. Velocidad relativa v_rel
+            const vRelRot = { x: state.vxRel, y: state.vyRel };
+            const vRelInert = toInertial(vRelRot.x, vRelRot.y);
+
+            // 2. Velocidad de arrastre v_arr = ω × r = (-ω*y', ω*x')
+            const vArrRot = { x: -state.omega * state.yRel, y: state.omega * state.r };
+            const vArrInert = toInertial(vArrRot.x, vArrRot.y);
+
+            // 3. Velocidad absoluta v_abs = v_arr + v_rel
+            const vAbsRot = { x: vArrRot.x + vRelRot.x, y: vArrRot.y + vRelRot.y };
+            const vAbsInert = { x: vArrInert.x + vRelInert.x, y: vArrInert.y + vRelInert.y };
+
+            // 4. Aceleración normal/centrípeta a_n = ω × (ω × r) = -ω² r
+            const anRot = { x: -state.omega * state.omega * state.r, y: -state.omega * state.omega * state.yRel };
+            const anInert = toInertial(anRot.x, anRot.y);
+
+            // 5. Aceleración tangencial a_t = α × r = (-α*y', α*x')
+            const atRot = { x: -state.alpha * state.yRel, y: state.alpha * state.r };
+            const atInert = toInertial(atRot.x, atRot.y);
+
+            // 6. Aceleración de Coriolis a_cor = 2ω × v_rel = (-2ω*vy', 2ω*vx')
+            const acorRot = { x: -2 * state.omega * state.vyRel, y: 2 * state.omega * state.vxRel };
+            const acorInert = toInertial(acorRot.x, acorRot.y);
+
+            // 7. Aceleración relativa a_rel
+            const arelRot = { x: state.axRel, y: state.ayRel };
+            const arelInert = toInertial(arelRot.x, arelRot.y);
+
+            // 8. Aceleración absoluta total a_abs = a_n + a_t + a_cor + a_rel
+            const aabsRot = {
+                x: anRot.x + atRot.x + acorRot.x + arelRot.x,
+                y: anRot.y + atRot.y + acorRot.y + arelRot.y
+            };
+            const aabsInert = {
+                x: anInert.x + atInert.x + acorInert.x + arelInert.x,
+                y: anInert.y + atInert.y + acorInert.y + arelInert.y
+            };
+
+            return {
+                rRot, rInert,
+                vRelRot, vRelInert,
+                vArrRot, vArrInert,
+                vAbsRot, vAbsInert,
+                anRot, anInert,
+                atRot, atInert,
+                acorRot, acorInert,
+                arelRot, arelInert,
+                aabsRot, aabsInert
+            };
+        }
+
+        function recordTrailPoint() {
+            const v = getVectors();
+            state.trailInertial.push({ x: v.rInert.x, y: v.rInert.y });
+            state.trailRotating.push({ x: v.rRot.x, y: v.rRot.y });
+            if (state.trailInertial.length > 500) state.trailInertial.shift();
+            if (state.trailRotating.length > 500) state.trailRotating.shift();
+        }
+
+        function advancePhysics(dt) {
+            state.t += dt;
+            computeKinematicsAtTime(state.t);
+            recordTrailPoint();
+
+            // Si la partícula sale más allá del borde del disco (r > 2.05 m), reiniciar suavemente el ciclo
+            const dist = Math.hypot(state.r, state.yRel);
+            if (dist > DISK_RADIUS * 1.04) {
+                state.t = 0;
+                state.trailInertial = [];
+                state.trailRotating = [];
+                computeKinematicsAtTime(0);
+                recordTrailPoint();
+            }
+        }
+
+        // =========================================================================
+        // 4. UTILIDADES DE DIBUJO EN CANVAS (ALTA DENSIDAD DPR + VECTORES NÍTIDOS)
+        // =========================================================================
+        function setupHiDPICanvas(canvas) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const width = Math.max(240, rect.width);
+            const height = Math.max(240, rect.height);
+            if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, width, height };
+        }
+
+        function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2.5, label = '', dashed = false, labelOffset = { x: 8, y: -8 }) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 3) return; // Evitar dibujar flechas nulas
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            if (dashed) ctx.setLineDash([5, 4]);
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            const headLen = Math.min(11, Math.max(7, len * 0.25));
+            const angle = Math.atan2(dy, dx);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = '700 11px "JetBrains Mono", monospace';
+                const lx = x2 + labelOffset.x;
+                const ly = y2 + labelOffset.y;
+                const metrics = ctx.measureText(label);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx.fillRect(lx - 3, ly - 10, metrics.width + 6, 14);
+                ctx.fillStyle = color;
+                ctx.fillText(label, lx, ly);
+            }
+            ctx.restore();
+        }
+
+        function drawDiskAndGrid(ctx, cx, cy, scale, angleRad, isInertial) {
+            // Fondo del disco giratorio
+            const diskPx = DISK_RADIUS * scale;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Cuadrícula cartesiana fija sutil en el fondo
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 1;
+            const stepPx = 0.5 * scale;
+            for (let g = -4; g <= 4; g++) {
+                ctx.beginPath();
+                ctx.moveTo(g * stepPx, -diskPx * 1.15);
+                ctx.lineTo(g * stepPx, diskPx * 1.15);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(-diskPx * 1.15, g * stepPx);
+                ctx.lineTo(diskPx * 1.15, g * stepPx);
+                ctx.stroke();
+            }
+
+            // Ejes fijos (X, Y) si estamos en vista inercial
+            if (isInertial) {
+                drawArrow(ctx, -diskPx * 1.08, 0, diskPx * 1.12, 0, '#94A3B8', 1.5, 'X', false, { x: 4, y: -4 });
+                drawArrow(ctx, 0, diskPx * 1.08, 0, -diskPx * 1.12, '#94A3B8', 1.5, 'Y', false, { x: 6, y: 10 });
+            }
+
+            // Rotar para dibujar el disco y su ranura
+            ctx.rotate(-angleRad); // Negativo porque en canvas Y apunta hacia abajo
+
+            // Cuerpo circular del disco
+            const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, diskPx);
+            grad.addColorStop(0, 'rgba(0, 51, 102, 0.04)');
+            grad.addColorStop(1, 'rgba(0, 168, 232, 0.10)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, diskPx, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#003366';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Anillos concéntricos de referencia (0.5m, 1.0m, 1.5m)
+            ctx.strokeStyle = 'rgba(0, 51, 102, 0.16)';
+            ctx.setLineDash([4, 4]);
+            [0.5, 1.0, 1.5].forEach(rad => {
+                ctx.beginPath();
+                ctx.arc(0, 0, rad * scale, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            // Ranura radial física (si no es tiro libre inercial)
+            if (state.preset !== 'inertial_free') {
+                ctx.fillStyle = '#CBD5E1';
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(-10, -8, diskPx + 10, 16, 8);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Ejes rotatorios (x', y')
+            drawArrow(ctx, 0, 0, diskPx * 0.92, 0, '#003366', 1.8, "x'", false, { x: 4, y: -4 });
+            drawArrow(ctx, 0, 0, 0, -diskPx * 0.92, '#00A8E8', 1.8, "y'", false, { x: 6, y: 10 });
+
+            // Indicador de sentido de giro ω en el borde del disco
+            if (Math.abs(state.omega) > 0.05) {
+                const arcR = diskPx * 0.86;
+                const sgn = Math.sign(state.omega);
+                ctx.strokeStyle = '#FFB800';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                if (sgn > 0) {
+                    ctx.arc(0, 0, arcR, -0.35, -0.85, true);
+                } else {
+                    ctx.arc(0, 0, arcR, -0.85, -0.35, false);
+                }
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // Pivote central O
+            ctx.fillStyle = '#0A2540';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFB800';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTrail(ctx, cx, cy, scale, trail, color) {
+            if (trail.length < 2) return;
+            ctx.save();
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            for (let i = 1; i < trail.length; i++) {
+                const alpha = (i / trail.length) * 0.85 + 0.1;
+                ctx.strokeStyle = color.replace('ALPHA', alpha.toFixed(2));
+                ctx.beginPath();
+                ctx.moveTo(cx + trail[i - 1].x * scale, cy - trail[i - 1].y * scale);
+                ctx.lineTo(cx + trail[i].x * scale, cy - trail[i].y * scale);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function renderSimulationView(canvasId, isInertial) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+
+            ctx.clearRect(0, 0, width, height);
+            const cx = width / 2;
+            const cy = height / 2;
+            const scale = (Math.min(width, height) * 0.41) / DISK_RADIUS;
+
+            const diskAngle = isInertial ? state.theta : 0;
+            drawDiskAndGrid(ctx, cx, cy, scale, diskAngle, isInertial);
+
+            // Dibujar trayectoria
+            if (isInertial) {
+                drawTrail(ctx, cx, cy, scale, state.trailInertial, 'rgba(220, 38, 38, ALPHA)');
+            } else {
+                drawTrail(ctx, cx, cy, scale, state.trailRotating, 'rgba(2, 132, 199, ALPHA)');
+            }
+
+            const vecs = getVectors();
+            const pos = isInertial ? vecs.rInert : vecs.rRot;
+            const px = cx + pos.x * scale;
+            const py = cy - pos.y * scale;
+
+            // Escalas visuales para vectores de velocidad y aceleración
+            const userScale = parseFloat(document.getElementById('slider-vecscale').value);
+            const vScale = scale * 0.38 * userScale;
+            const aScale = scale * 0.16 * userScale;
+
+            // Seleccionar base vectorial según la vista
+            const vAbs = isInertial ? vecs.vAbsInert : vecs.vAbsRot;
+            const vArr = isInertial ? vecs.vArrInert : vecs.vArrRot;
+            const vRel = isInertial ? vecs.vRelInert : vecs.vRelRot;
+
+            const acor = isInertial ? vecs.acorInert : vecs.acorRot;
+            const an = isInertial ? vecs.anInert : vecs.anRot;
+            const at = isInertial ? vecs.atInert : vecs.atRot;
+            const arel = isInertial ? vecs.arelInert : vecs.arelRot;
+            const aabs = isInertial ? vecs.aabsInert : vecs.aabsRot;
+
+            // 1. Velocidades
+            if (document.getElementById('vec-varr').checked) {
+                drawArrow(ctx, px, py, px + vArr.x * vScale, py - vArr.y * vScale, '#4F46E5', 2, 'ω×r', true, { x: 6, y: -6 });
+                drawArrow(ctx, px, py, px + vRel.x * vScale, py - vRel.y * vScale, '#0EA5E9', 2, 'v_rel', true, { x: 6, y: 12 });
+            }
+            if (document.getElementById('vec-vabs').checked && isInertial) {
+                drawArrow(ctx, px, py, px + vAbs.x * vScale, py - vAbs.y * vScale, '#059669', 2.6, 'v_P', false, { x: 8, y: -10 });
+            }
+            if (!isInertial && document.getElementById('vec-vabs').checked) {
+                drawArrow(ctx, px, py, px + vRel.x * vScale, py - vRel.y * vScale, '#0284C7', 2.6, 'v_rel', false, { x: 8, y: -10 });
+            }
+
+            // 2. Componentes de Aceleración
+            const showAcor = document.getElementById('vec-acor').checked;
+            const showAn = document.getElementById('vec-an').checked;
+            const showAt = document.getElementById('vec-at').checked;
+            const showArel = document.getElementById('vec-arel').checked;
+            const showAabs = document.getElementById('vec-aabs').checked;
+            const showPoly = document.getElementById('vec-polygon').checked;
+
+            // Polígono de suma vectorial (punta-cola)
+            if (showPoly && isInertial) {
+                let curX = px;
+                let curY = py;
+                const steps = [
+                    { vec: an, color: '#EA580C' },
+                    { vec: at, color: '#7E22CE' },
+                    { vec: acor, color: '#D97706' },
+                    { vec: arel, color: '#0284C7' }
+                ];
+                ctx.save();
+                ctx.lineWidth = 1.3;
+                ctx.setLineDash([3, 3]);
+                steps.forEach(s => {
+                    const nx = curX + s.vec.x * aScale;
+                    const ny = curY - s.vec.y * aScale;
+                    if (Math.hypot(nx - curX, ny - curY) > 2) {
+                        ctx.strokeStyle = s.color;
+                        ctx.beginPath();
+                        ctx.moveTo(curX, curY);
+                        ctx.lineTo(nx, ny);
+                        ctx.stroke();
+                        curX = nx;
+                        curY = ny;
+                    }
+                });
+                ctx.restore();
+            }
+
+            if (showAn) {
+                drawArrow(ctx, px, py, px + an.x * aScale, py - an.y * aScale, '#EA580C', 2.3, 'a_n', false, { x: -24, y: 12 });
+            }
+            if (showAt) {
+                drawArrow(ctx, px, py, px + at.x * aScale, py - at.y * aScale, '#7E22CE', 2.3, 'a_t', false, { x: 6, y: -12 });
+            }
+            if (showArel) {
+                drawArrow(ctx, px, py, px + arel.x * aScale, py - arel.y * aScale, '#0284C7', 2.3, 'a_rel', false, { x: 6, y: 12 });
+            }
+            if (showAcor) {
+                drawArrow(ctx, px, py, px + acor.x * aScale, py - acor.y * aScale, '#D97706', 3.4, '2ω×v_rel', false, { x: 8, y: -6 });
+            }
+            if (showAabs && isInertial) {
+                drawArrow(ctx, px, py, px + aabs.x * aScale, py - aabs.y * aScale, '#DC2626', 3.0, 'a_P', false, { x: 8, y: 10 });
+            }
+
+            // Fuerza ficticia de Coriolis en el marco no inercial: F_cor = -2 m ω × v_rel
+            if (!isInertial && document.getElementById('chk-fictitious').checked) {
+                drawArrow(ctx, px, py, px - acor.x * aScale, py + acor.y * aScale, '#BE123C', 3.2, 'F_cor (-2mω×v_rel)', false, { x: 8, y: 12 });
+            }
+
+            // Dibujar la partícula P (Collarín / Esfera)
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = '#FFB800';
+            ctx.strokeStyle = '#0A2540';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 5. ACTUALIZACIÓN DE TELEMETRÍA Y NOTAS PEDAGÓGICAS
+        // =========================================================================
+        function updateTelemetry() {
+            const v = getVectors();
+            const mag = (vec) => Math.hypot(vec.x, vec.y);
+            const fmtVec = (vec) => `(${vec.x >= 0 ? '+' : ''}${vec.x.toFixed(2)}, ${vec.y >= 0 ? '+' : ''}${vec.y.toFixed(2)})`;
+
+            document.getElementById('hud-time-1').textContent = state.t.toFixed(2);
+            const deg = ((state.theta * 180 / Math.PI) % 360 + 360) % 360;
+            document.getElementById('hud-theta').textContent = `${deg.toFixed(1)}°`;
+            document.getElementById('hud-r').textContent = `${Math.hypot(state.r, state.yRel).toFixed(2)}`;
+
+            const magAcor = mag(v.acorRot);
+            const magAabs = mag(v.aabsInert);
+            const ratio = magAabs > 1e-4 ? (magAcor / magAabs) * 100 : 0;
+            document.getElementById('coriolis-ratio').textContent = `${ratio.toFixed(1)}%`;
+
+            const rows = [
+                {
+                    name: 'Acel. de Coriolis',
+                    formula: '2ω × v_rel',
+                    mag: `${magAcor.toFixed(2)} m/s²`,
+                    rot: fmtVec(v.acorRot),
+                    inert: fmtVec(v.acorInert),
+                    highlight: true
+                },
+                {
+                    name: 'Acel. Centrípeta',
+                    formula: 'ω × (ω × r)',
+                    mag: `${mag(v.anRot).toFixed(2)} m/s²`,
+                    rot: fmtVec(v.anRot),
+                    inert: fmtVec(v.anInert),
+                    highlight: false
+                },
+                {
+                    name: 'Acel. Tangencial',
+                    formula: 'α × r',
+                    mag: `${mag(v.atRot).toFixed(2)} m/s²`,
+                    rot: fmtVec(v.atRot),
+                    inert: fmtVec(v.atInert),
+                    highlight: false
+                },
+                {
+                    name: 'Acel. Relativa',
+                    formula: 'a_P/O\',rel',
+                    mag: `${mag(v.arelRot).toFixed(2)} m/s²`,
+                    rot: fmtVec(v.arelRot),
+                    inert: fmtVec(v.arelInert),
+                    highlight: false
+                },
+                {
+                    name: 'Acel. Absoluta Total',
+                    formula: 'a_P (Inercial)',
+                    mag: `${magAabs.toFixed(2)} m/s²`,
+                    rot: fmtVec(v.aabsRot),
+                    inert: fmtVec(v.aabsInert),
+                    total: true
+                }
+            ];
+
+            const tbody = document.getElementById('telemetry-body');
+            tbody.innerHTML = rows.map(row => {
+                const trClass = row.highlight
+                    ? 'bg-[#FFFBEB] font-bold text-[#92400E]'
+                    : (row.total ? 'bg-[#FEF2F2] font-bold text-[#991B1B]' : 'text-[#102A43]');
+                return `
+                    <tr class="${trClass}">
+                        <td class="py-1.5 px-2.5">${row.name}</td>
+                        <td class="py-1.5 px-2.5 text-[#486581]">${row.formula}</td>
+                        <td class="py-1.5 px-2.5 text-right">${row.mag}</td>
+                        <td class="py-1.5 px-2.5 text-right">${row.rot}</td>
+                        <td class="py-1.5 px-2.5 text-right">${row.inert}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Nota pedagógica contextual
+            const noteEl = document.getElementById('pedagogical-note');
+            const rCurr = Math.hypot(state.r, state.yRel);
+            const vRelCurr = Math.hypot(state.vxRel, state.vyRel);
+
+            if (Math.abs(state.omega) < 0.05) {
+                noteEl.innerHTML = `<strong>Marco Inercial (ω ≈ 0):</strong> Al detenerse la rotación del disco, desaparecen tanto la aceleración centrípeta como la de Coriolis. Ambos observadores miden exactamente la misma aceleración.`;
+            } else if (rCurr < 0.08 && vRelCurr > 0.05) {
+                noteEl.innerHTML = `<strong>Punto Crítico (r ≈ 0):</strong> ¡Observa este fenómeno clave de examen! En el centro de rotación, la aceleración centrípeta <span class="font-mono">ω²r = 0</span>, pero la aceleración de Coriolis <span class="font-mono font-bold">2ω × v_rel = ${magAcor.toFixed(2)} m/s²</span> <strong>NO es cero</strong> porque depende de <span class="font-mono">v_rel</span>, no de <span class="font-mono">r</span>.`;
+            } else if (state.preset === 'inertial_free') {
+                noteEl.innerHTML = `<strong>Tiro Libre sin Fricción (a_P = 0):</strong> En el marco fijo (izquierda), la partícula viaja en línea recta con velocidad constante (<span class="font-mono">a_P = 0</span>). Sin embargo, el observador sobre el disco (derecha) ve una trayectoria curva como si actuara una <em>fuerza ficticia de Coriolis</em> <span class="font-mono">-2m(ω × v_rel)</span>.`;
+            } else {
+                const rotDir = state.omega > 0 ? 'antihorario (+k̂)' : 'horario (-k̂)';
+                const radDir = state.vxRel >= 0 ? 'radial hacia afuera (+î\')' : 'radial hacia adentro (-î\')';
+                const corDir = (state.omega * state.vxRel) >= 0 ? '+ĵ\' (90° adelante del giro)' : '-ĵ\' (90° atrás del giro)';
+                noteEl.innerHTML = `<strong>Análisis físico instantáneo:</strong> Con giro <strong>${rotDir}</strong> y movimiento <strong>${radDir}</strong>, la regla de la mano derecha orienta <span class="font-mono font-bold">2ω × v_rel</span> en dirección <strong>${corDir}</strong>, exigiendo una fuerza normal lateral de la pared de la ranura sobre el collarín.`;
+            }
+        }
+
+        function renderAll() {
+            if (state.mode === 1) {
+                renderSimulationView('canvas-inertial', true);
+                renderSimulationView('canvas-rotating', false);
+                updateTelemetry();
+            }
+        }
+
+        // =========================================================================
+        // 6. MODO 2: DEMOSTRACIÓN GEOMÉTRICA Y REGLA DE LA MANO DERECHA
+        // =========================================================================
+        function renderDerivation() {
+            const canvas = document.getElementById('canvas-derivation');
+            if (!canvas) return;
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+            ctx.clearRect(0, 0, width, height);
+
+            const dt = parseFloat(document.getElementById('m2-dt').value);
+            document.getElementById('m2-dt-label').textContent = `${dt.toFixed(2)} s`;
+
+            const omega = 1.1; // rad/s para visualización clara
+            const dTheta = omega * dt;
+            document.getElementById('m2-dtheta').textContent = `${(dTheta * 180 / Math.PI).toFixed(1)}°`;
+
+            const ox = width * 0.14;
+            const oy = height * 0.82;
+            const r1 = Math.min(width, height) * 0.45;
+            const dr = Math.min(width, height) * 0.24 * (dt / 0.45);
+            const r2 = r1 + dr;
+
+            // Brazo en instante t (horizontal)
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(ox + r2 + 30, oy);
+            ctx.stroke();
+
+            // Brazo en instante t + Δt (rotado ángulo dTheta)
+            const cosD = Math.cos(dTheta);
+            const sinD = Math.sin(dTheta);
+            ctx.strokeStyle = '#003366';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.lineTo(ox + (r2 + 30) * cosD, oy - (r2 + 30) * sinD);
+            ctx.stroke();
+
+            // Arco de ángulo Δθ
+            ctx.strokeStyle = '#FFB800';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(ox, oy, r1 * 0.42, 0, -dTheta, true);
+            ctx.stroke();
+            ctx.fillStyle = '#92400E';
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            ctx.fillText('Δθ = ω·Δt', ox + r1 * 0.45, oy - 10);
+
+            // Posición P(t)
+            const p1x = ox + r1;
+            const p1y = oy;
+
+            // Posición P(t + Δt)
+            const p2x = ox + r2 * cosD;
+            const p2y = oy - r2 * sinD;
+
+            // Vectores en P(t)
+            const vRelLen = 58;
+            const vArr1Len = 48;
+            drawArrow(ctx, p1x, p1y, p1x + vRelLen, p1y, '#0284C7', 2.5, 'v_rel(t)', false, { x: 4, y: 14 });
+            drawArrow(ctx, p1x, p1y, p1x, p1y - vArr1Len, '#4F46E5', 2.5, 'ω·r', false, { x: -34, y: -4 });
+
+            // Vectores en P(t + Δt)
+            const vArr2Len = vArr1Len * (r2 / r1);
+            // v_rel(t + Δt) a lo largo del nuevo brazo
+            drawArrow(ctx, p2x, p2y, p2x + vRelLen * cosD, p2y - vRelLen * sinD, '#0284C7', 2.8, 'v_rel(t+Δt)', false, { x: 6, y: -4 });
+            // v_arr(t + Δt) perpendicular al nuevo brazo
+            drawArrow(ctx, p2x, p2y, p2x - vArr2Len * sinD, p2y - vArr2Len * cosD, '#4F46E5', 2.8, 'ω(r+Δr)', false, { x: -64, y: -4 });
+
+            // Resaltar el incremento transversal de v_rel (Aporte 1)
+            const vRelOldTipX = p2x + vRelLen;
+            const vRelOldTipY = p2y;
+            const vRelNewTipX = p2x + vRelLen * cosD;
+            const vRelNewTipY = p2y - vRelLen * sinD;
+            drawArrow(ctx, vRelOldTipX, vRelOldTipY, vRelNewTipX, vRelNewTipY, '#0284C7', 2.2, 'Δv₁ ≈ ω·v_rel·Δt', true, { x: 8, y: 4 });
+
+            // Partículas
+            [ [p1x, p1y, 'P(t)'], [p2x, p2y, 'P(t+Δt)'] ].forEach(([x, y, lbl]) => {
+                ctx.fillStyle = '#FFB800';
+                ctx.strokeStyle = '#0A2540';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#0A2540';
+                ctx.font = '700 11px "Inter", sans-serif';
+                ctx.fillText(lbl, x - 14, y + 20);
+            });
+        }
+
+        function setRHR(param, val) {
+            if (param === 'omega') state.rhrOmegaSign = val;
+            if (param === 'vdir') state.rhrVDir = val;
+
+            // Actualizar estilos botones
+            document.getElementById('rhr-omega-ccw').className = state.rhrOmegaSign === 1
+                ? 'py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#003366] bg-[#003366] text-white cursor-pointer'
+                : 'py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer';
+
+            document.getElementById('rhr-omega-cw').className = state.rhrOmegaSign === -1
+                ? 'py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#003366] bg-[#003366] text-white cursor-pointer'
+                : 'py-2.5 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer';
+
+            ['out', 'in', 'ccw', 'cw'].forEach(d => {
+                const btn = document.getElementById(`rhr-v-${d}`);
+                btn.className = state.rhrVDir === d
+                    ? 'py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#00A8E8] bg-[#E0F2FE] text-[#0369A1] cursor-pointer'
+                    : 'py-2 px-3 rounded-lg font-semibold text-xs border-2 border-[#D9E2EC] bg-[#F4F7FA] text-[#102A43] cursor-pointer';
+            });
+
+            renderRHR();
+        }
+
+        function renderRHR() {
+            const canvas = document.getElementById('canvas-rhr');
+            if (!canvas) return;
+            const { ctx, width, height } = setupHiDPICanvas(canvas);
+            ctx.clearRect(0, 0, width, height);
+
+            const cx = width * 0.45;
+            const cy = height * 0.52;
+            const r = Math.min(width, height) * 0.34;
+
+            // Disco de referencia
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Ejes x', y'
+            drawArrow(ctx, cx - r * 1.1, cy, cx + r * 1.15, cy, '#94A3B8', 1.4, "x' (î')", false, { x: 4, y: -4 });
+            drawArrow(ctx, cx, cy + r * 1.1, cx, cy - r * 1.15, '#94A3B8', 1.4, "y' (ĵ')", false, { x: 6, y: 10 });
+
+            // Vector omega (símbolo círculo con punto o cruz en el origen)
+            ctx.fillStyle = '#003366';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFB800';
+            ctx.lineWidth = 2.5;
+            if (state.rhrOmegaSign > 0) {
+                // Punto (sale de la pantalla +k)
+                ctx.fillStyle = '#FFB800';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Cruz (entra a la pantalla -k)
+                ctx.beginPath();
+                ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy + 5);
+                ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx - 5, cy + 5);
+                ctx.stroke();
+            }
+
+            // Posición de partícula en x' = 0.65 r
+            const px = cx + r * 0.65;
+            const py = cy;
+
+            // Determinar vectores unitarios v_rel y a_cor = 2 (omega k) x v_rel
+            const vMap = {
+                out: { x: 1, y: 0, label: "+î' (afuera)" },
+                in:  { x: -1, y: 0, label: "-î' (adentro)" },
+                ccw: { x: 0, y: 1, label: "+ĵ' (tangencial +)" },
+                cw:  { x: 0, y: -1, label: "-ĵ' (tangencial -)" }
+            };
+            const vU = vMap[state.rhrVDir];
+            const w = state.rhrOmegaSign; // +1 o -1 en k
+
+            // Producto cruz (0, 0, w) x (vx, vy, 0) = (-w * vy, w * vx, 0)
+            const corU = { x: -w * vU.y, y: w * vU.x };
+
+            const vecLen = 68;
+            drawArrow(ctx, px, py, px + vU.x * vecLen, py - vU.y * vecLen, '#0284C7', 3, 'v_rel', false, { x: 6, y: -6 });
+            drawArrow(ctx, px, py, px + corU.x * vecLen, py - corU.y * vecLen, '#D97706', 3.5, '2ω × v_rel', false, { x: 8, y: 12 });
+
+            // Partícula
+            ctx.fillStyle = '#FFB800';
+            ctx.strokeStyle = '#0A2540';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Explicación textual
+            const corDirText = corU.x === 1 ? "+î' (radial hacia afuera)"
+                : corU.x === -1 ? "-î' (radial hacia adentro)"
+                : corU.y === 1 ? "+ĵ' (hacia arriba / antihorario)"
+                : "-ĵ' (hacia abajo / horario)";
+
+            const omegaText = w > 0 ? "+k̂ (Antihorario ↺)" : "-k̂ (Horario ↻)";
+            document.getElementById('rhr-explanation').innerHTML = `
+                <div class="font-bold text-[#92400E]">Resultado del Producto Vectorial:</div>
+                <div class="font-mono text-[11px] sm:text-xs">
+                    <strong>ω</strong> = ${omegaText} &nbsp;|&nbsp; <strong>v<sub>rel</sub></strong> = ${vU.label}<br>
+                    <strong>a<sub>cor</sub> = 2(ω × v<sub>rel</sub>)</strong> apunta en dirección <strong>${corDirText}</strong>.
+                </div>
+                <div class="text-[11px] pt-1 text-[#78350F]">
+                    <em>Regla mnemotécnica rápida en 2D:</em> Rota el vector <strong>v<sub>rel</sub></strong> exactamente <strong>90° en el mismo sentido de giro de ω</strong>.
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. MODO 3: BANCO DE AUTOEVALUACIÓN CI2002 (5 RETOS INTERACTIVOS)
+        // =========================================================================
+        const quizQuestions = [
+            {
+                id: 1,
+                title: 'Reto 1: Paso por el centro de rotación (Caso clásico de parcial)',
+                question: 'Un collarín se desliza por una barra ranurada que gira con velocidad angular constante ω = 3 rad/s (antihoraria). En el instante exacto en que el collarín pasa por el pivote central (r = 0) con velocidad relativa v_rel = 1.2 m/s hacia la derecha (+î\'), ¿cuáles son las magnitudes de la aceleración centrípeta (a_n) y de Coriolis (a_cor)?',
+                options: [
+                    'a_n = 0 m/s²  y  a_cor = 0 m/s²',
+                    'a_n = 0 m/s²  y  a_cor = 7.2 m/s² (+ĵ\')',
+                    'a_n = 10.8 m/s²  y  a_cor = 3.6 m/s² (-ĵ\')',
+                    'a_n = 7.2 m/s²  y  a_cor = 0 m/s²'
+                ],
+                correct: 1,
+                feedback: '¡Correcto! Como r = 0, la aceleración centrípeta a_n = ω²r es nula. Sin embargo, a_cor = 2ω·v_rel = 2(3)(1.2) = 7.2 m/s² no depende de r, y por regla de la mano derecha (+k̂ × +î\') apunta en +ĵ\'.',
+                simConfig: { preset: 'center_pass', omega: 3.0, alpha: 0, vrel: 1.2, arel: 0, r0: 0, theta0: 0 }
+            },
+            {
+                id: 2,
+                title: 'Reto 2: Dirección de la fuerza de contacto en la ranura',
+                question: 'Un disco gira en sentido HORARIO (ω = -2 rad/s) en el plano horizontal mientras una esfera se mueve radialmente hacia ADENTRO (v_rel = -0.8 m/s en dirección -î\'). ¿Hacia dónde apunta el vector aceleración de Coriolis 2ω × v_rel?',
+                options: [
+                    'En dirección +ĵ\' (90° en sentido horario respecto a v_rel)',
+                    'En dirección -ĵ\' (90° en sentido antihorario respecto a v_rel)',
+                    'En dirección +î\' (radial hacia afuera)',
+                    'El vector es nulo porque ambos signos son negativos'
+                ],
+                correct: 0,
+                feedback: '¡Exacto! Matemáticamente: 2(-2 k̂) × (-0.8 î\') = +3.2 (k̂ × î\') = +3.2 ĵ\'. Usando la regla mnemotécnica: rotar -î\' (izquierda) 90° en sentido horario apunta hacia arriba (+ĵ\').',
+                simConfig: { preset: 'custom', omega: -2.0, alpha: 0, vrel: -0.8, arel: 0, r0: 1.5, theta0: 0 }
+            },
+            {
+                id: 3,
+                title: 'Reto 3: ¿Cuándo se anula la aceleración de Coriolis?',
+                question: 'En un mecanismo plano con brazo rotatorio (ω ≠ 0), ¿bajo cuál de las siguientes condiciones la aceleración de Coriolis 2ω × v_rel es idénticamente CERO en un instante dado?',
+                options: [
+                    'Cuando la aceleración angular α = 0',
+                    'Cuando el collarín pasa por el extremo exterior del brazo',
+                    'Cuando el collarín alcanza un punto de retorno donde su velocidad relativa v_rel = 0',
+                    'Nunca puede ser cero mientras el brazo esté girando'
+                ],
+                correct: 2,
+                feedback: '¡Muy bien! En un punto de retorno (como los extremos de un movimiento oscilatorio r(t) = R₀ + A·sen(Ωt)), v_rel = 0 instantáneamente, por lo que 2ω × v_rel = 0 aunque a_rel sea máxima.',
+                simConfig: { preset: 'oscillatory', omega: 2.0, alpha: 0, vrel: 0.9, arel: 0, r0: 0.9, theta0: 0 }
+            },
+            {
+                id: 4,
+                title: 'Reto 4: Partícula libre sobre plataforma giratoria sin fricción',
+                question: 'Se lanza un disco de hockey sin fricción sobre una plataforma giratoria con velocidad absoluta constante (a_P = 0 en el marco inercial). Para un observador sentado sobre la plataforma giratoria, ¿cómo se relaciona la aceleración relativa a_rel que observa con la aceleración de Coriolis?',
+                options: [
+                    'a_rel = 0 porque no hay fuerzas reales actuando sobre el disco',
+                    'a_rel = -a_n - a_cor (la suma de aceleraciones ficticias centrífuga y de Coriolis)',
+                    'a_rel = +2ω × v_rel',
+                    'a_rel = ω²r únicamente'
+                ],
+                correct: 1,
+                feedback: '¡Excelente deducción! Si a_P = 0 y ω es constante (α = 0), la ecuación 0 = a_n + a_cor + a_rel implica a_rel = -a_n - a_cor. Por eso el observador rotatorio percibe una trayectoria curva.',
+                simConfig: { preset: 'inertial_free', omega: 2.2, alpha: 0, vrel: 0.65, arel: 0, r0: 0.25, theta0: 0 }
+            },
+            {
+                id: 5,
+                title: 'Reto 5: Cálculo cuantitativo completo en coordenadas polares/rotatorias',
+                question: 'Un brazo gira con ω = 2 rad/s y α = 1 rad/s² (ambos antihorarios). Cuando r = 0.5 m, un pasador se mueve hacia afuera con v_rel = 1.0 m/s y a_rel = 0 m/s². ¿Cuál es la componente transversal total (eje ĵ\') de la aceleración absoluta del pasador?',
+                options: [
+                    '0.5 m/s²',
+                    '4.0 m/s²',
+                    '4.5 m/s² (a_t + a_cor = α·r + 2ω·v_rel)',
+                    '2.0 m/s²'
+                ],
+                correct: 2,
+                feedback: '¡Impecable! En la dirección transversal ĵ\', se suman la aceleración tangencial (α·r = 1 × 0.5 = 0.5 m/s²) y la aceleración de Coriolis (2ω·v_rel = 2 × 2 × 1.0 = 4.0 m/s²), dando 4.5 m/s².',
+                simConfig: { preset: 'custom', omega: 2.0, alpha: 1.0, vrel: 1.0, arel: 0, r0: 0.5, theta0: 0 }
+            }
+        ];
+
+        const userAnswers = {};
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizQuestions.map((q, qIdx) => {
+                const answered = userAnswers[q.id] !== undefined;
+                const isCorrect = userAnswers[q.id] === q.correct;
+
+                return `
+                    <div class="p-4 rounded-xl border ${answered ? (isCorrect ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40') : 'border-[#D9E2EC] bg-[#FAFCFF]'} space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-[#003366]">${q.title}</h3>
+                            <button onclick="loadQuizCaseInSim(${qIdx})" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#003366] hover:bg-[#0A2540] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+                                <span>🔬 Comprobar en el Simulador</span>
+                            </button>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#102A43] leading-relaxed">${q.question}</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            ${q.options.map((opt, optIdx) => {
+                                let btnStyle = 'bg-white border-[#CBD5E1] text-[#102A43] hover:border-[#00A8E8]';
+                                if (answered) {
+                                    if (optIdx === q.correct) {
+                                        btnStyle = 'bg-emerald-600 border-emerald-700 text-white font-bold';
+                                    } else if (optIdx === userAnswers[q.id]) {
+                                        btnStyle = 'bg-rose-600 border-rose-700 text-white font-semibold';
+                                    } else {
+                                        btnStyle = 'bg-white/60 border-[#E2E8F0] text-[#627D98]';
+                                    }
+                                }
+                                return `
+                                    <button onclick="answerQuiz(${q.id}, ${optIdx})" class="text-left p-2.5 rounded-lg border text-xs font-mono transition cursor-pointer ${btnStyle}">
+                                        ${String.fromCharCode(65 + optIdx)}. ${opt}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${answered ? `
+                            <div class="p-3 rounded-lg text-xs leading-relaxed ${isCorrect ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-100 text-amber-950 border border-amber-300'}">
+                                <strong>${isCorrect ? '✓ Respuesta Correcta:' : '✕ Revisa el concepto:'}</strong> ${q.feedback}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function answerQuiz(qId, optIdx) {
+            userAnswers[qId] = optIdx;
+            let score = 0;
+            quizQuestions.forEach(q => {
+                if (userAnswers[q.id] === q.correct) score++;
+            });
+            document.getElementById('quiz-score').textContent = score;
+            renderQuiz();
+        }
+
+        function loadQuizCaseInSim(qIdx) {
+            const cfg = quizQuestions[qIdx].simConfig;
+            switchMode(1);
+            applyPreset(cfg.preset, cfg);
+            if (!state.playing) togglePlay();
+        }
+
+        // =========================================================================
+        // 8. BUCLE PRINCIPAL DE ANIMACIÓN (60 FPS)
+        // =========================================================================
+        let lastTimestamp = null;
+
+        function animationLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            if (state.mode === 1 && state.playing) {
+                advancePhysics(rawDt * state.timeScale);
+                renderAll();
+            }
+
+            requestAnimationFrame(animationLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            if (state.mode === 1) renderAll();
+            if (state.mode === 2) {
+                renderDerivation();
+                renderRHR();
+            }
+        });
+
+        window.onload = function () {
+            renderQuiz();
+            applyPreset('radial_const');
+            requestAnimationFrame(animationLoop);
+        };
+    </script>
+</body>
+</html>
